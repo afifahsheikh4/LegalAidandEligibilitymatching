@@ -4,6 +4,8 @@ from eligibility import EligibilityRule, EligibilityChecker
 from matcher import LawyerMatcher
 from data_loader import load_lawyers
 
+import utils.transport
+import utils.session
 ADMIN_PIN = "1234"  # demo only (FR-32: only authorized users do admin tasks)
 
 

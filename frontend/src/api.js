@@ -23,5 +23,9 @@ export const updateThreshold = (pin, threshold) =>
   request('/admin/threshold', {
     method: 'PUT', headers: { 'X-Admin-Pin': pin }, body: JSON.stringify({ threshold }),
   })
+export const setAvailability = (pin, lawyerId, available) =>
+  request(`/admin/lawyers/${lawyerId}/availability`, {
+    method: 'PUT', headers: { 'X-Admin-Pin': pin }, body: JSON.stringify({ available }),
+  })
 
 export const rs = (n) => `Rs ${Number(n).toLocaleString('en-PK')}`

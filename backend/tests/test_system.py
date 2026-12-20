@@ -94,5 +94,38 @@ class TestApi(unittest.TestCase):
         self.assertEqual(r.status_code, 401)
 
 
+class TestLawyerAvailability(unittest.TestCase):                # Feature 3
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.path = os.path.join(self.tmp, "lawyers.json")
+        shutil.copy("data/lawyers.json", self.path)            # never touch the real file
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def test_marking_busy_removes_lawyer_from_matches(self):
+        from lawyer_admin import set_lawyer_availability
+        sana = next(l for l in load_lawyers(self.path) if l.name == "Sana Malik")
+        set_lawyer_availability(sana.lawyer_id, False, self.path)
+        result = LawyerMatcher(load_lawyers(self.path)).match(LegalCase(6, CaseCategory.CIVIL, "", "Lahore"))
+        self.assertEqual([l.name for l in result], ["Bilal Ahmed", "Ayesha Khan"])
+
+    def test_marking_available_adds_lawyer_back(self):
+        from lawyer_admin import set_lawyer_availability
+        faisal = next(l for l in load_lawyers(self.path) if l.name == "Faisal Raza")
+        set_lawyer_availability(faisal.lawyer_id, True, self.path)
+        result = LawyerMatcher(load_lawyers(self.path)).match(LegalCase(7, CaseCategory.CRIMINAL, "", "Islamabad"))
+        self.assertIn("Faisal Raza", [l.name for l in result])
+
+    def test_unknown_lawyer_returns_none(self):
+        from lawyer_admin import set_lawyer_availability
+        self.assertIsNone(set_lawyer_availability(999, False, self.path))
+
+    def test_api_availability_requires_pin(self):
+        from app import app
+        r = app.test_client().put("/api/admin/lawyers/1/availability", json={"available": False})
+        self.assertEqual(r.status_code, 401)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

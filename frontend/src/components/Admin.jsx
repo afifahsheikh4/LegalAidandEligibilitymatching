@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { adminLogin, adminLawyers, getRule, updateThreshold, rs } from '../api.js'
+import { adminLogin, adminLawyers, getRule, updateThreshold, setAvailability, rs } from '../api.js'
 
 export default function Admin({ pin, setPin }) {
   const [pinInput, setPinInput] = useState('')
@@ -29,6 +29,15 @@ export default function Admin({ pin, setPin }) {
     try {
       setRule(await updateThreshold(pin, Number(newThreshold)))
       setNewThreshold(''); setSaved(true)
+    } catch (err) { setError(err.message) }
+  }
+
+  // Feature 3: admin marks a lawyer as available or busy
+  async function toggle(lawyer) {
+    setError('')
+    try {
+      const updated = await setAvailability(pin, lawyer.id, !lawyer.available)
+      setLawyers((list) => list.map((l) => (l.id === updated.id ? updated : l)))
     } catch (err) { setError(err.message) }
   }
 
@@ -74,14 +83,16 @@ export default function Admin({ pin, setPin }) {
       </form>
       <div className="card form-card">
         <div className="list-head tight"><h2>Lawyers</h2><span className="muted small">{lawyers.length} total · {available} available</span></div>
+        <p className="muted small">Mark a lawyer busy or available. Matching uses the change immediately.</p>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Name</th><th>Type</th><th>City</th><th>Cases</th><th>Status</th></tr></thead>
+            <thead><tr><th>Name</th><th>Type</th><th>City</th><th>Cases</th><th>Status</th><th></th></tr></thead>
             <tbody>
               {lawyers.map((l) => (
                 <tr key={l.id}>
                   <td>{l.name}</td><td className="cap">{l.specialization}</td><td>{l.location}</td><td>{l.activeCaseload}</td>
                   <td><span className={`pill ${l.available ? 'ok-pill' : 'bad-pill'}`}>{l.available ? 'Available' : 'Busy'}</span></td>
+                  <td><button type="button" className="btn ghost sm" onClick={() => toggle(l)}>{l.available ? 'Mark busy' : 'Mark available'}</button></td>
                 </tr>
               ))}
             </tbody>

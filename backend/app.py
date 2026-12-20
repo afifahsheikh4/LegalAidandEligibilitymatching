@@ -6,6 +6,7 @@ from models import Applicant, LegalCase, CaseCategory
 from eligibility import EligibilityRule, EligibilityChecker
 from matcher import LawyerMatcher
 from data_loader import load_lawyers
+from lawyer_admin import set_lawyer_availability
 
 app = Flask(__name__)
 ADMIN_PIN = "1234"           # demo only (FR-32)
@@ -95,6 +96,22 @@ def admin_threshold():
     except (TypeError, ValueError):
         return jsonify({"error": "Threshold must be a positive number."}), 400
     return jsonify(rule_to_dict(rule))
+
+
+@app.put("/api/admin/lawyers/<int:lawyer_id>/availability")
+def admin_lawyer_availability(lawyer_id):
+    """Feature 3: admin marks a lawyer as available or busy."""
+    if not is_admin():
+        return jsonify({"error": "Unauthorized"}), 401
+    available = (request.get_json(force=True) or {}).get("available")
+    try:
+        row = set_lawyer_availability(lawyer_id, available)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    if row is None:
+        return jsonify({"error": "Lawyer not found."}), 404
+    lawyer = next(l for l in load_lawyers() if l.lawyer_id == lawyer_id)
+    return jsonify(lawyer_to_dict(lawyer))
 
 
 if __name__ == "__main__":
